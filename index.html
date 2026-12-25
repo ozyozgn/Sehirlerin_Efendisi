@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101827">
+<title>Şehirlerin Efendisi – İlk Sürüm</title>
+<style>
+:root{--bg:#0c1422;--panel:#18263b;--gold:#f4c75e;--muted:#a9b8cb;--green:#54d39a;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#263b58,#0a1220 68%);color:#f7f8fb;font-family:system-ui,Arial,sans-serif}
+header{text-align:center;padding:14px 10px 8px}h1{margin:0;color:var(--gold);font-size:clamp(23px,6vw,34px);letter-spacing:.5px;text-shadow:0 2px 12px #e7ad3b55}header p{margin:4px 0;color:var(--muted);font-size:12px}
+.wrap{max-width:960px;margin:auto;padding:8px 12px 28px}
+.players{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0 12px}
+.player{background:var(--panel);border:1px solid #354963;border-radius:12px;padding:8px 5px;text-align:center;min-width:0}
+.player.active{border:2px solid var(--gold);box-shadow:0 0 16px #f4c75e33}
+.vehicle{font-size:24px}.pname{font-weight:800;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cash{font-size:12px;color:#82e4b4;margin-top:3px}.rank{font-size:10px;color:#c4cfdf}
+.mapbox{background:linear-gradient(145deg,#14283a,#102033);border:1px solid #506781;border-radius:17px;padding:8px;box-shadow:0 12px 30px #0006;overflow:hidden}
+.map-title{text-align:center;color:var(--gold);font-weight:800;font-size:13px;margin:3px 0 5px}
+svg{width:100%;height:auto;display:block}
+.land{fill:#294b43;stroke:#d4bb79;stroke-width:3;stroke-linejoin:round}
+.route{fill:none;stroke:#f5c65a;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:8 5;filter:drop-shadow(0 0 3px #f5c65a)}
+.stop circle{fill:#17283c;stroke:#ffe08a;stroke-width:3}.stop text{fill:#fff;font-size:10px;font-weight:700;text-anchor:middle}.stop .price{fill:#ffe08a;font-size:8px}
+.stop.active circle{fill:#b47a18;stroke:#fff;stroke-width:4}.stop.owned circle{fill:#247d5d;stroke:#9affd0}
+.token{font-size:15px;text-anchor:middle}
+.map-note{text-align:center;color:#b8c8d9;font-size:10px;margin:4px 0 1px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px}
+.card{background:var(--panel);border:1px solid #354963;border-radius:14px;padding:12px;min-width:0}
+.turn{font-size:12px;color:var(--muted)}.dice{font-size:42px;text-align:center;margin:3px}
+.btn{border:0;border-radius:10px;padding:12px 9px;font-weight:850;font-size:13px;background:var(--gold);color:#192235;width:100%;cursor:pointer;margin-top:6px}
+.btn:disabled{opacity:.4}.btn.secondary{background:#344a66;color:#fff}.btn.green{background:#247b5b;color:white}.btn.red{background:#773e49;color:white}
+#place{margin:7px 0;color:var(--gold);font-size:18px}.detail{font-size:12px;color:#d0dbea;min-height:34px;line-height:1.45}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:9px}
+.actions .btn{font-size:11px;padding:10px 5px;margin:0}
+.log{margin-top:10px;max-height:145px;overflow:auto;font-size:11px;color:#c0cce0;line-height:1.5}.log div{border-bottom:1px solid #34445c;padding:4px 0}
+.brands{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.brand{border:1px solid #9b8049;border-radius:12px;padding:10px;background:linear-gradient(145deg,#26334a,#172235);text-align:center}
+.brand strong{display:block;color:var(--gold);font-size:15px}.brand small{color:#c4d0df;font-size:10px}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modal.show{display:flex}
+.dialog{background:#1b2940;border:1px solid #a88b4f;border-radius:17px;padding:18px;width:min(390px,100%);text-align:center;box-shadow:0 20px 70px #0009}
+.dialog h3{color:var(--gold);margin:3px}.dialog p{color:#d2dbea;font-size:13px;line-height:1.5}
+input,select{width:100%;padding:10px;border-radius:9px;border:1px solid #506781;background:#0f1b2c;color:white;margin:5px 0}
+.footer{text-align:center;color:#8192aa;font-size:10px;margin-top:12px}
+@media(max-width:520px){.controls{grid-template-columns:1fr}.stop text{font-size:9px}.stop .price{font-size:7px}.mapbox{padding:5px}}
+</style>
+</head>
+<body>
+<header><h1>👑 ŞEHİRLERİN EFENDİSİ</h1><p>Türkiye turu • Emlak • Ticaret • Servet yarışı</p></header>
+<div class="wrap">
+<section class="players" id="players"></section>
+<section class="mapbox"><div class="map-title">🇹🇷 TÜRKİYE ROTASI · OYUN HARİTASI</div>
+<svg id="map" viewBox="0 0 720 420" role="img" aria-label="Şematik Türkiye oyun haritası">
+<path class="land" d="M45 118 L78 91 124 82 162 61 207 73 245 55 284 71 319 59 360 75 399 65 442 80 480 69 521 84 565 77 601 95 654 91 678 119 658 149 673 181 645 208 660 239 630 262 613 293 576 305 549 333 510 323 475 347 439 332 405 354 368 337 334 354 299 331 263 343 226 321 191 329 160 301 125 294 99 266 73 251 64 218 42 194 55 163 34 143 Z"/>
+<path class="route" d="M80 150 L145 120 205 110 270 116 335 125 400 112 470 125 540 150 600 190 575 245 510 280 440 300 365 292 290 280 220 260 155 230 100 195 Z"/>
+<g id="stops"></g>
+<text x="360" y="205" text-anchor="middle" fill="#f6d98a" font-size="22" font-weight="900">TÜRKİYE TURU</text>
+<text x="360" y="228" text-anchor="middle" fill="#d5e2ed" font-size="11">Şehirleri satın al · Kiraları topla</text>
+</svg>
+<div class="map-note">Harita ilk oyun taslağıdır; şehir konumları ve gerçek yol ağı sonraki sürümde hassaslaştırılacak.</div>
+</section>
+<section class="controls">
+<div class="card">
+<div class="turn" id="turnText">Sıra: Oyuncu 1</div><div class="dice" id="dice">🎲</div>
+<button class="btn" id="roll">ZAR AT</button><button class="btn secondary" id="end" disabled>SIRAYI BİTİR</button>
+<div class="detail" id="status" style="margin-top:8px">Sıra sende. Zar atarak başla.</div>
+</div>
+<div class="card">
+<div class="turn">Bulunduğun şehir</div><h2 id="place">BAŞLANGIÇ</h2><div class="detail" id="detail">Türkiye turuna başla.</div>
+<button class="btn green" id="buy" disabled>ŞEHRİ SATIN AL</button>
+<div class="actions">
+<button class="btn secondary" id="bank">OZİ BANK</button>
+<button class="btn secondary" id="trade">OziPaş</button>
+<button class="btn red" id="assets">MÜLKLERİM</button>
+</div>
+</div>
+</section>
+<div class="brands"><div class="brand"><strong>🏦 OZİ BANK</strong><small>Kredi · Faiz · Borç ödeme</small></div><div class="brand"><strong>🤝 OziPaş</strong><small>Al-Sat · Takas · Ticaret</small></div></div>
+<section class="card log" id="log"><b>OYUN GÜNLÜĞÜ</b><div>Oyun başladı. Dört oyuncu, kişi başı ₺1.500.000 sanal parayla başlar.</div></section>
+<div class="footer">V1 oynanabilir yerel demo · Tek cihaz · Çevrimiçi çok oyunculu altyapı henüz eklenmedi</div>
+</div>
+<div class="modal" id="modal"><div class="dialog"><h3 id="mTitle"></h3><p id="mText"></p><div id="mExtra"></div><button class="btn" id="mOk">TAMAM</button></div></div>
+<script>
+const cities=[
+{name:"KASTAMONU",x:270,y:116,price:1350000,rent:135000,icon:"🏰",landmark:"Saat Kulesi"},
+{name:"SAMSUN",x:335,y:125,price:1700000,rent:170000,icon:"🌊",landmark:"Bandırma Vapuru"},
+{name:"TRABZON",x:400,y:112,price:2150000,rent:215000,icon:"⛰️",landmark:"Sümela Manastırı"},
+{name:"KARS",x:600,y:190,price:1450000,rent:145000,icon:"🏛️",landmark:"Ani Harabeleri"},
+{name:"VAN",x:575,y:245,price:1900000,rent:190000,icon:"🌅",landmark:"Van Gölü"},
+{name:"GAZİANTEP",x:510,y:280,price:2300000,rent:230000,icon:"🥙",landmark:"Zeugma"},
+{name:"ADANA",x:440,y:300,price:2450000,rent:245000,icon:"🌴",landmark:"Taş Köprü"},
+{name:"ANTALYA",x:365,y:292,price:3350000,rent:335000,icon:"🏖️",landmark:"Kaleiçi"},
+{name:"İZMİR",x:220,y:260,price:3200000,rent:320000,icon:"🗼",landmark:"Saat Kulesi"},
+{name:"İSTANBUL",x:100,y:195,price:4500000,rent:450000,icon:"🌉",landmark:"Kız Kulesi"},
+{name:"EDİRNE",x:80,y:150,price:1200000,rent:120000,icon:"🕌",landmark:"Selimiye"},
+{name:"BURSA",x:145,y:230,price:2250000,rent:225000,icon:"🌳",landmark:"Ulu Cami"},
+{name:"ANKARA",x:290,y:210,price:3800000,rent:380000,icon:"🏛️",landmark:"Anıtkabir"},
+{name:"KONYA",x:290,y:280,price:2600000,rent:260000,icon:"🌀",landmark:"Mevlana"},
+{name:"ESKİŞEHİR",x:205,y:110,price:1980000,rent:198000,icon:"🚋",landmark:"Odunpazarı"},
+{name:"SİVAS",x:470,y:125,price:1400000,rent:140000,icon:"🕌",landmark:"Çifte Minare"}
+];
+const players=[
+{name:"Sen",cash:12500000,pos:0,props:[],debt:0,color:"#f5c65a"},
+{name:"Oyuncu 2",cash:8400000,pos:0,props:[],debt:0,color:"#e77b69"},
+{name:"Oyuncu 3",cash:3250000,pos:0,props:[],debt:0,color:"#6ca9ed"},
+{name:"Oyuncu 4",cash:1500000,pos:0,props:[],debt:0,color:"#a98be7"}
+];
+let turn=0,rolled=false,lastDie=0,bankLoans={};
+const $=id=>document.getElementById(id), money=n=>"₺"+Math.max(0,Math.round(n)).toLocaleString("tr-TR");
+function vehicle(p){if(p.cash<=0)return "🫏";if(p.cash<500000)return "🚗";if(p.cash<2000000)return "🚙";if(p.cash<5000000)return "🚘";if(p.cash<10000000)return "🚙";return "🚙";}
+function tier(p){if(p.cash<=0)return "İFLAS · EŞEK";if(p.cash<500000)return "Ekonomik";if(p.cash<2000000)return "Orta sınıf";if(p.cash<5000000)return "Lüks";if(p.cash<10000000)return "G63 sınıfı";return "Süper lüks";}
+function log(t){let d=document.createElement("div");d.textContent=t;$("log").appendChild(d);$("log").scrollTop=$("log").scrollHeight}
+function show(title,text,extra=""){ $("mTitle").textContent=title;$("mText").textContent=text;$("mExtra").innerHTML=extra;$("modal").classList.add("show");}
+function close(){ $("modal").classList.remove("show");}
+$("mOk").onclick=close;
+function drawMap(){
+ const g=$("stops");g.innerHTML="";
+ cities.forEach((c,i)=>{let own=players.findIndex(p=>p.props.includes(i));let active=players.some(p=>p.pos===i);
+ let node=document.createElementNS("http://www.w3.org/2000/svg","g");node.setAttribute("class","stop"+(active?" active":"")+(own>=0?" owned":""));
+ node.innerHTML=`<circle cx="${c.x}" cy="${c.y}" r="14"/><text x="${c.x}" y="${c.y-19}">${c.name}</text><text class="price" x="${c.x}" y="${c.y+3}">${(c.price/1000000).toFixed(1)}M</text>`;
+ let token=players.filter(p=>p.pos===i).map((p,j)=>`<text class="token" x="${c.x+(j-0.5)*13}" y="${c.y+29}">${vehicle(p)}</text>`).join("");node.innerHTML+=token;g.appendChild(node);});
+}
+function renderPlayers(){ $("players").innerHTML=players.map((p,i)=>`<div class="player ${i===turn?"active":""}"><div class="vehicle">${vehicle(p)}</div><div class="pname">${p.name}</div><div class="cash">${money(p.cash)}</div><div class="rank">${tier(p)} · ${p.props.length} şehir</div></div>`).join("");}
+function current(){return cities[players[turn].pos];}
+function updateDetail(){
+ let p=players[turn],c=current(),owner=players.findIndex(q=>q.props.includes(p.pos));
+ $("place").textContent=c.icon+" "+c.name;
+ $("detail").textContent=owner<0?`${c.landmark} · Satış ${money(c.price)} · Geçiş kirası ${money(c.rent)}`:owner===turn?"Bu şehir senin.":`${players[owner].name} sahibi · Kira ${money(c.rent)}`;
+ $("buy").disabled=!(rolled&&owner<0&&p.cash>=c.price);
+}
+function render(){renderPlayers();drawMap();$("turnText").textContent="Sıra: "+players[turn].name;$("end").disabled=!rolled;updateDetail();}
+function bankruptcy(p){
+ if(p.cash>=0)return;
+ p.cash=0;p.props.forEach(i=>{players[turn].props=players[turn].props.filter(x=>x!==i)});p.props=[];
+ log(p.name+" iflas etti! Aracı eşeğe dönüştü. 🫏");
+ show("İFLAS! 🫏",p.name+" iflas etti. Aracı eşeğe dönüştü! Bu ilk sürümde oyuncu oyunda kalır.");
+}
+function land(){
+ let p=players[turn],c=current(),owner=players.findIndex(q=>q.props.includes(p.pos));
+ if(owner>=0&&owner!==turn){p.cash-=c.rent;players[owner].cash+=c.rent;log(p.name+", "+c.name+" için "+players[owner].name+" oyuncusuna "+money(c.rent)+" kira ödedi.");}
+ else if(owner<0)log(p.name+", "+c.name+" şehrine geldi. Satın alabilir.");
+ else log(p.name+", kendi şehri "+c.name+" üzerinde.");
+ if(p.cash<0)bankruptcy(p);
+ render();
+}
+$("roll").onclick=()=>{
+ if(rolled)return;let p=players[turn],die=1+Math.floor(Math.random()*6);lastDie=die;rolled=true;
+ let old=p.pos;p.pos=(p.pos+die)%cities.length;if(p.pos<old){p.cash+=500000;log(p.name+" başlangıç turunu tamamladı ve "+money(500000)+" aldı.");}
+ $("dice").textContent=["⚀","⚁","⚂","⚃","⚄","⚅"][die-1];$("status").textContent=die+" attın. "+current().name+" durağına geldin.";
+ log(p.name+" "+die+" attı → "+current().name);land();
+};
+$("buy").onclick=()=>{let p=players[turn],c=current();if(!rolled||p.cash<c.price||players.some(q=>q.props.includes(p.pos)))return;p.cash-=c.price;p.props.push(p.pos);log(p.name+", "+c.name+" şehrini "+money(c.price)+" karşılığında satın aldı.");render();};
+$("end").onclick=()=>{if(!rolled)return;rolled=false;turn=(turn+1)%4;$("dice").textContent="🎲";$("status").textContent="Sıra tamamlandı.";render();};
+$("bank").onclick=()=>{
+ let p=players[turn];show("🏦 OZİ BANK","OZİ BANK'tan 1.000.000 ₺ kredi çekebilirsin. Geri ödeme 1.200.000 ₺. Kredi borcu oyuncu kaydında tutulur.",'<button class="btn green" id="loanBtn">1.000.000 ₺ KREDİ ÇEK</button><button class="btn secondary" id="repayBtn">1.200.000 ₺ BORÇ ÖDE</button>');
+ $("loanBtn").onclick=()=>{p.cash+=1000000;p.debt+=1200000;log(p.name+" OZİ BANK'tan 1.000.000 ₺ kredi aldı. Borcu 1.200.000 ₺.");close();render();};
+ $("repayBtn").onclick=()=>{if(p.debt<=0){show("Borç yok","OZİ BANK'a borcun bulunmuyor.");return;}if(p.cash<p.debt){show("Yetersiz bakiye","Borcu tamamen kapatmak için yeterli paran yok.");return;}p.cash-=p.debt;log(p.name+" OZİ BANK borcunu kapattı.");p.debt=0;close();render();};
+};
+$("trade").onclick=()=>{
+ let p=players[turn],others=players.map((q,i)=>({q,i})).filter(x=>x.i!==turn&&x.q.props.length);
+ let opts=others.map(x=>`<option value="${x.i}">${x.q.name}</option>`).join("");
+ if(!opts){show("OziPaş Al-Sat","Şu anda diğer oyuncuların satılabilir şehri yok.");return;}
+ show("🤝 OziPaş Al-Sat Merkezi","Bir oyuncudan şehir satın almak için teklif ver. Satış fiyatı şehir bedelidir.",`<select id="seller">${opts}</select><select id="property"></select><button class="btn green" id="offer">ŞEHRİ SATIN AL</button>`);
+ const fill=()=>{let seller=players[+$("seller").value];$("property").innerHTML=seller.props.map(i=>`<option value="${i}">${cities[i].name} · ${money(cities[i].price)}</option>`).join("");};$("seller").onchange=fill;fill();
+ $("offer").onclick=()=>{let seller=players[+$("seller").value],idx=+$("property").value,c=cities[idx];if(p.cash<c.price){show("Yetersiz para","Bu şehri almak için yeterli paran yok.");return;}p.cash-=c.price;seller.cash+=c.price;seller.props=seller.props.filter(x=>x!==idx);p.props.push(idx);log("OziPaş işlemi: "+p.name+", "+seller.name+" oyuncusundan "+c.name+" şehrini "+money(c.price)+" bedelle aldı.");close();render();};
+};
+$("assets").onclick=()=>{let p=players[turn];show("Mülklerim",p.props.length?p.props.map(i=>cities[i].name+" · kira "+money(cities[i].rent)).join(" | "):"Henüz satın aldığın şehir yok.");};
+render();
+</script>
+</body></html>
