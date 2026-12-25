@@ -40,7 +40,40 @@ svg{width:100%;height:auto;display:block}
 input,select{width:100%;padding:10px;border-radius:9px;border:1px solid #506781;background:#0f1b2c;color:white;margin:5px 0}
 .footer{text-align:center;color:#8192aa;font-size:10px;margin-top:12px}
 @media(max-width:520px){.controls{grid-template-columns:1fr}.stop text{font-size:9px}.stop .price{font-size:7px}.mapbox{padding:5px}}
-</style>
+/* YATAY OYUN EKRANI */
+@media (orientation:landscape) and (max-height:600px) {
+  header { padding:4px; }
+  header h1 { font-size:22px; }
+  header p { font-size:10px; }
+  .wrap { max-width:none; padding:5px; }
+  .players { margin:5px 0; gap:5px; }
+  .player { padding:4px; }
+  .vehicle { font-size:18px; }
+  .mapbox {
+    float:left;
+    width:60%;
+    padding:5px;
+  }
+  .mapbox svg { max-height:65vh; }
+  .controls {
+    float:right;
+    width:39%;
+    display:flex;
+    flex-direction:column;
+    margin-top:0;
+    gap:5px;
+  }
+  .card { padding:8px; }
+  .dice { font-size:28px; margin:0; }
+  .btn { padding:8px; }
+  .brands {
+    clear:both;
+    display:flex;
+    gap:6px;
+  }
+  .brand { flex:1; padding:5px; }
+  .log { clear:both; max-height:65px; }
+}</style>
 </head>
 <body>
 <header><h1>👑 ŞEHİRLERİN EFENDİSİ</h1><p>Türkiye turu • Emlak • Ticaret • Servet yarışı</p></header>
